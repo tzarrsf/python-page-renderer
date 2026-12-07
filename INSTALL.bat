@@ -3,36 +3,47 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 cd /d "%~dp0"
 
-set "VENV_DIR=.venv"
-set "PY=py -3"
+set "MINIMUM_VERSION_REQUIRED=3.13"
 
 call :header "Installation process started"
 
-:: --- Check Python 3+ ---
-call :step "Checking Python 3+..."
-%PY% --version >nul 2>&1
+rem ===== BEGIN UNIFIED PYTHON CHECK + VENV (keep identical across all INSTALL scripts) =====
+set "PY=py -%MINIMUM_VERSION_REQUIRED%"
+set "VENV_DIR=.venv"
+set "VENV_TRIES=0"
+set "VENV_MAX_TRIES=3"
+
+echo [^>] Checking Python %MINIMUM_VERSION_REQUIRED%+...
+%PY% -c "import sys; sys.exit(0 if sys.version_info >= (%MINIMUM_VERSION_REQUIRED:.=,%) else 1)" >nul 2>&1
 if errorlevel 1 (
-    call :error "Python 3 was not found."
+    echo [x] Python %MINIMUM_VERSION_REQUIRED% or higher was not found.
     goto :fail
 )
+%PY% --version
 
-:: --- Remove existing venv ---
-call :step "Removing any existing virtual environment..."
-if exist "%VENV_DIR%" (
-    taskkill /f /im python.exe >nul 2>&1
-    taskkill /f /im python3.exe >nul 2>&1
-    rd /s /q "%VENV_DIR%"
+echo [^>] Preparing virtual environment...
+:venv_remove
+if not exist "%VENV_DIR%" goto :venv_create
+rd /s /q "%VENV_DIR%" >nul 2>&1
+if not exist "%VENV_DIR%" goto :venv_create
+set /a VENV_TRIES+=1
+if %VENV_TRIES% GTR %VENV_MAX_TRIES% (
+    echo [x] Could not remove %VENV_DIR% after %VENV_MAX_TRIES% attempts.
+    goto :fail
 )
+echo [i] %VENV_DIR% is locked. Killing Python processes, attempt %VENV_TRIES% of %VENV_MAX_TRIES%...
+taskkill /f /im python.exe >nul 2>&1
+taskkill /f /im pythonw.exe >nul 2>&1
+taskkill /f /im python3.exe >nul 2>&1
+echo [i] Waiting 3 seconds...
+timeout /t 3 /nobreak >nul
+goto :venv_remove
 
-if exist "%VENV_DIR%" (
-    call :error "Could not remove .venv. Falling back to .venv2."
-    set "VENV_DIR=.venv2"
-)
-
-:: --- Create venv ---
-call :step "Creating virtual environment in %VENV_DIR%..."
+:venv_create
+echo [^>] Creating virtual environment in %VENV_DIR%...
 %PY% -m venv "%VENV_DIR%"
 if errorlevel 1 goto :fail
+rem ===== END UNIFIED PYTHON CHECK + VENV =====
 
 set "VENV_PY=%VENV_DIR%\Scripts\python.exe"
 

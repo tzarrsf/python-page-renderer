@@ -8,7 +8,7 @@ The worker is designed to be memory-efficient: it stores only URLs in the payloa
 
 ## Python Version
 
-This project requires **Python 3.8 or higher**. You can verify your Python version with:
+This project requires **Python 3.13 or higher**. You can verify your Python version with:
 ```bash
 python --version
 ```
@@ -21,12 +21,12 @@ Before installing, check if you already have Python and whether it's official:
 python -c "import sys; print(sys.executable)"
 ```
 
-**Official installations typically show paths like:**
-- Windows: `C:\Users\<username>\AppData\Local\Programs\Python\Python312\python.exe`
-- macOS (Homebrew): `/usr/local/bin/python3.12` or `/opt/homebrew/bin/python3.12`
-- macOS (Official): `/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12`
+✅ **Official installations typically show paths like:**
+- Windows: `C:\Users\<username>\AppData\Local\Programs\Python\Python313\python.exe`
+- macOS (Homebrew): `/usr/local/bin/python3.13` or `/opt/homebrew/bin/python3.13`
+- macOS (Official): `/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13`
 
-**Non-official versions to avoid:**
+❌ **Non-official versions to avoid:**
 - Microsoft Store: `C:\Program Files\WindowsApps\PythonSoftwareFoundation...` (causes greenlet compilation errors)
 - Anaconda/Miniconda: `C:\Users\<username>\anaconda3\python.exe` (may have compatibility issues)
 - System Python: `/usr/bin/python3` on macOS (often outdated)
@@ -46,7 +46,7 @@ py --list-paths
 **On Windows, if you have multiple official Python versions:**
 1. Open Settings → Apps → Installed apps
 2. Search for "Python"
-3. Keep only one version (preferably 3.12 or higher)
+3. Keep only one version (preferably 3.13 or higher)
 4. Uninstall all others by clicking the three dots and selecting "Uninstall"
 5. Keep the "Python Launcher" if present (it helps manage versions)
 
@@ -56,34 +56,54 @@ python --version
 python -c "import sys; print(sys.executable)"
 ```
 
+### Upgrade Existing Python Installation
+
+If you have an older Python version and want to upgrade to 3.13:
+
+**Uninstall Old Version:**
+1. Open Settings → Apps → Installed apps
+2. Search for "Python 3.12" (or your older version)
+3. Click the three dots and select "Uninstall"
+4. Confirm
+
+**Install Python 3.13:**
+1. Visit <a href="https://www.python.org/downloads/release/python-3130/" target="_blank" rel="noopener noreferrer">the Python 3.13 release page</a>
+2. Under "Files", download the installer for your OS:
+   - **Windows**: Scroll down to the table and click "Windows installer (64-bit)" (marked "Recommended")
+   - **macOS**: Click the yellow "Download macOS 64-bit universal2 installer" button
+3. Run the installer and **check the box "Add Python to PATH"**
+
+**Verify:**
+```bash
+python --version
+```
+
 ### Windows
 
 **Option 1: Windows Official Installer (Recommended)**
-1. Visit [python.org/downloads](https://www.python.org/downloads/)
-2. Click the yellow "Download Python" button (latest version 3.x)
-3. Run the installer
-4. **Important:** Check the box "Add Python to PATH" during installation
-5. Click "Install Now"
+1. Visit <a href="https://www.python.org/downloads/release/python-3130/" target="_blank" rel="noopener noreferrer">the Python 3.13 release page</a>
+2. Scroll down to the table and click "Windows installer (64-bit)" (marked "Recommended")
+3. Run the installer and **check the box "Add Python to PATH"**
 
 **If you forgot to check "Add Python to PATH":**
-1. Find your Python installation directory (typically `C:\Users\<username>\AppData\Local\Programs\Python\Python312`)
+1. Find your Python installation directory (typically `C:\Users\<username>\AppData\Local\Programs\Python\Python313`)
 2. Open Settings → System → Environment variables
 3. Click "Edit the system environment variables"
 4. Click "Environment Variables..." at the bottom
 5. Under "System variables," find `Path` and click "Edit"
-6. Click "New" and add: `C:\Users\<username>\AppData\Local\Programs\Python\Python312`
-7. Click "New" again and add: `C:\Users\<username>\AppData\Local\Programs\Python\Python312\Scripts`
+6. Click "New" and add: `C:\Users\<username>\AppData\Local\Programs\Python\Python313`
+7. Click "New" again and add: `C:\Users\<username>\AppData\Local\Programs\Python\Python313\Scripts`
 8. Click OK on all dialogs
 9. **Close and reopen ALL terminal/IDE windows** (PowerShell, Command Prompt, VS Code, etc.) — environment variables are only loaded when a process starts
 10. Verify with: `python --version`
 
 **Option 2: Windows Package Manager (winget)**
 ```bash
-winget install Python.Python.3.12
+winget install Python.Python.3.13
 ```
 
 **Option 3: Microsoft Store** ⚠️ NOT RECOMMENDED
-Search for "Python 3.12" in the Microsoft Store app and install
+Search for "Python 3.13" in the Microsoft Store app and install
 
 > **⚠️ Important:** Microsoft Store Python has restrictions that prevent building C extensions (like greenlet used by Playwright). If you get a `greenlet` compilation error during setup, you must use **Option 1** (Official Installer) instead.
 
@@ -91,7 +111,7 @@ Search for "Python 3.12" in the Microsoft Store app and install
 
 **Option 1: Homebrew (Recommended)**
 ```bash
-brew install python@3.12
+brew install python@3.13
 ```
 
 **Option 2: Official Installer**
@@ -101,7 +121,7 @@ brew install python@3.12
 
 **Option 3: MacPorts**
 ```bash
-sudo port install python312
+sudo port install python313
 ```
 
 ### Removing Non-Official Python
@@ -120,17 +140,19 @@ sudo port install python312
 
 **macOS (Homebrew Python):**
 ```bash
-brew uninstall python@3.12
+brew uninstall python@3.13
 ```
 
 **macOS (Official Installer):**
 1. Open Finder → Applications → Utilities → Terminal
-2. Run: `sudo rm -rf /Library/Frameworks/Python.framework/Versions/3.12`
+2. Run: `sudo rm -rf /Library/Frameworks/Python.framework/Versions/3.13`
 3. Remove symlinks: `sudo rm /usr/local/bin/python* /usr/local/bin/pip*` (if applicable)
 
-## Setup
+## Installation
 
-**Windows (Batch):**
+The project includes automated installation scripts for all platforms. These scripts check for Python 3.13+, create a virtual environment, and install all dependencies.
+
+**Windows (Batch - Recommended):**
 ```bash
 INSTALL.bat
 ```
@@ -146,7 +168,8 @@ chmod +x INSTALL.sh
 ./INSTALL.sh
 ```
 
-Or manually:
+**Manual Installation:**
+If you prefer to set up manually:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate  # On macOS/Linux
@@ -155,6 +178,14 @@ source .venv/bin/activate  # On macOS/Linux
 pip install -r requirements.txt
 playwright install chromium
 ```
+
+**What the installation scripts do:**
+- ✓ Verify Python 3.13 or higher is installed
+- ✓ Create a `.venv` virtual environment
+- ✓ Remove and recreate the venv if it's locked (Windows/macOS/Linux)
+- ✓ Upgrade pip, wheel, and setuptools
+- ✓ Install dependencies from `requirements.txt`
+- ✓ Download Chromium for Playwright
 
 ---
 
@@ -450,3 +481,42 @@ Example error message:
 - Flask is configured with `threaded=True` to handle concurrent requests
 - Playwright instances are created per-request (not shared), so they're inherently thread-safe
 - ThreadPoolExecutor is available for future optimization if needed
+
+---
+
+## Troubleshooting
+
+### Installation Issues
+
+**"Python 3.13 or higher was not found"**
+- Verify Python 3.13+ is installed: `python --version`
+- Ensure it's in your PATH: `python -c "import sys; print(sys.executable)"`
+- Restart your terminal after installing Python
+- On Windows, the Python Launcher (`py`) must be installed (included with official Python installers)
+
+**"Could not remove .venv after 3 attempts"**
+- Close any terminals or IDEs using the venv
+- Kill any running Python processes
+- Try deleting `.venv` manually, then re-run the installer
+- On Windows: `rmdir /s /q .venv` (from Command Prompt with admin rights if needed)
+- On macOS/Linux: `rm -rf .venv`
+
+**Greenlet compilation errors on Windows**
+- This occurs with Microsoft Store Python. Use the official Python installer from [python.org](https://www.python.org/downloads/) instead
+- Uninstall Microsoft Store Python first (Settings → Apps → Installed apps → Search "Python" → Uninstall)
+
+**Permission denied on macOS/Linux**
+- Make the script executable: `chmod +x INSTALL.sh`
+- Or run with bash: `bash INSTALL.sh`
+
+### Runtime Issues
+
+**"Sheet not shared with authenticated account"**
+- Verify the Google Sheet is shared with the service account email
+- Service account email format: `service-account-name@project-id.iam.gserviceaccount.com`
+- Check Google Cloud Console → APIs & Services → Service Accounts to find your service account email
+
+**Flask/Worker hangs or crashes**
+- Ensure requirements are fully installed: `.venv/Scripts/python -m pip list`
+- Check that Playwright Chromium was installed: `playwright install chromium`
+- Try reinstalling: Delete `.venv`, re-run INSTALL.bat/INSTALL.ps1/INSTALL.sh

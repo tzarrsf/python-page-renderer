@@ -3,8 +3,11 @@ Set-StrictMode -Version Latest
 
 Set-Location -Path $PSScriptRoot
 
+$MinimumVersionRequired = "3.13"
 $VenvDir = ".venv"
 $PythonLauncher = "py"
+$VenvTries = 0
+$VenvMaxTries = 3
 
 function Header($msg)   { Write-Host "[*] $msg" -ForegroundColor Cyan }
 function Step($msg)     { Write-Host "[>] $msg" -ForegroundColor Yellow }
@@ -15,27 +18,51 @@ function ErrorMsg($msg) { Write-Host "[x] $msg" -ForegroundColor Red }
 try {
     Header "Installation process started"
 
-    Step "Checking Python 3+..."
-    & $PythonLauncher -3 --version | Out-Null
+    Step "Checking Python $MinimumVersionRequired`+..."
+    $versionOutput = & $PythonLauncher -$MinimumVersionRequired --version 2>&1
     if ($LASTEXITCODE -ne 0) {
-        ErrorMsg "Python 3 was not found."
+        ErrorMsg "Python $MinimumVersionRequired or higher was not found."
         throw
     }
+    Write-Host $versionOutput
 
-    Step "Removing any existing virtual environment..."
-    if (Test-Path $VenvDir) {
+    Step "Preparing virtual environment..."
+
+    while ($VenvTries -lt $VenvMaxTries) {
+        if (-not (Test-Path $VenvDir)) {
+            break
+        }
+
         Remove-Item -Recurse -Force $VenvDir -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 100
+
+        if (-not (Test-Path $VenvDir)) {
+            break
+        }
+
+        $VenvTries++
+        if ($VenvTries -gt $VenvMaxTries) {
+            ErrorMsg "Could not remove $VenvDir after $VenvMaxTries attempts."
+            throw
+        }
+
+        Info "$VenvDir is locked. Killing Python processes, attempt $VenvTries of $VenvMaxTries..."
+        Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Get-Process python3 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Info "Waiting 3 seconds..."
+        Start-Sleep -Seconds 3
     }
 
     Step "Creating virtual environment in $VenvDir..."
-    & $PythonLauncher -3 -m venv $VenvDir
+    & $PythonLauncher -$MinimumVersionRequired -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to create virtual environment."
     }
 
     $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
-    Step "Upgrading pip, wheel, and setuptools..."
+    Step "Upgrading pip..."
     & $VenvPython -m pip install --upgrade pip wheel setuptools
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to upgrade pip."
