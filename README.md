@@ -56,28 +56,6 @@ python --version
 python -c "import sys; print(sys.executable)"
 ```
 
-### Upgrade Existing Python Installation
-
-If you have an older Python version and want to upgrade to 3.13:
-
-**Uninstall Old Version:**
-1. Open Settings → Apps → Installed apps
-2. Search for "Python 3.12" (or your older version)
-3. Click the three dots and select "Uninstall"
-4. Confirm
-
-**Install Python 3.13:**
-1. Visit <a href="https://www.python.org/downloads/release/python-3130/" target="_blank" rel="noopener noreferrer">the Python 3.13 release page</a>
-2. Under "Files", download the installer for your OS:
-   - **Windows**: Scroll down to the table and click "Windows installer (64-bit)" (marked "Recommended")
-   - **macOS**: Click the yellow "Download macOS 64-bit universal2 installer" button
-3. Run the installer and **check the box "Add Python to PATH"**
-
-**Verify:**
-```bash
-python --version
-```
-
 ### Windows
 
 **Option 1: Windows Official Installer (Recommended)**
@@ -223,12 +201,31 @@ INSTALL.bat
 .venv/bin/python main.py
 ```
 
+**Running with debug mode (saves artifacts to `debug_artifacts/` folder):**
+
+**Windows:**
+```bash
+.venv\Scripts\python main.py --debug
+```
+
+**macOS / Linux:**
+```bash
+.venv/bin/python main.py --debug
+```
+
 **Verify it's running:**
 ```bash
 curl http://localhost:3000/health
 ```
 
 You should see: `{"status": "ok"}`
+
+**Debug Mode Output (Proxy Mode):**
+
+When running with `--debug`, three files are saved for each rendered page (with the same sanitized URL as the filename):
+- `.html` — Full rendered HTML of the page
+- `.png` — Full-page screenshot of the browser
+- `.json` — ARIA accessibility snapshot (useful for testing accessibility and understanding how assistive technologies see the page)
 
 ### API Endpoints
 
@@ -242,7 +239,7 @@ Continuously polls a Google Sheet for rendering jobs (rows with status "pending"
 
 ### Prerequisites
 
-1. **GCP Setup** — Complete Steps 1-3 of the [Google Sheets Setup](#calling-from-google-apps-script-via-sheet-job-queue) section below
+1. **GCP Setup** — Complete Steps 1-3 of the [Setting Up Google Sheets with Service Account](#setting-up-google-sheets-with-service-account) section below
 2. **Service Account JSON** — `gspread_service_account.json` must exist in the project root
 3. **Venv Setup** — Run `INSTALL.bat` (or `INSTALL.ps1` / `INSTALL.sh`)
 
@@ -272,10 +269,17 @@ Using full URL:
 .venv\Scripts\python worker.py https://docs.google.com/spreadsheets/d/1H-a6BGoKKrwUi5stro7pusYa9SrqziTEAvOZFsR4y5g/edit
 ```
 
-Using debug mode (saves rendered HTML to `html_dumps/` folder):
+Using debug mode (saves rendered HTML, screenshot, and ARIA snapshot to `debug_artifacts/` folder):
 ```bash
 .venv\Scripts\python worker.py YOUR_SHEET_ID --debug
 ```
+
+**Debug Mode Output:**
+
+When `--debug` is enabled, three files are saved for each rendered page (with the same sanitized URL as the filename):
+- `.html` — Full rendered HTML of the page
+- `.png` — Full-page screenshot of the browser
+- `.json` — ARIA accessibility snapshot (useful for testing accessibility and understanding how assistive technologies see the page)
 
 The worker will start polling the Sheet immediately. Press `Ctrl+C` to stop it.
 
@@ -293,6 +297,13 @@ GET http://localhost:3000/getRenderedHtmlViaPython?url=<URL-encoded-url>
 ```
 GET http://localhost:3000/getRenderedHtmlViaPython?url=https%3A%2F%2Fhelp.salesforce.com%2Fs%2FarticleView%3Fid%3D005388918%26type%3D1
 ```
+
+<a href="http://localhost:3000/getRenderedHtmlViaPython?url=https%3A%2F%2Fhelp.salesforce.com%2Fs%2FarticleView%3Fid%3D005388918%26type%3D1" target="_blank">Click</a> to test (requires proxy running on localhost:3000). Once the request is processed, you should see files similar to these in the [debug_artifacts](./debug_artifacts) folder:
+- https___help.salesforce.com_s_articleView_id_005388918_type_1.html
+- https___help.salesforce.com_s_articleView_id_005388918_type_1.json
+- https___help.salesforce.com_s_articleView_id_005388918_type_1.png
+
+> **Note:** When running with `--debug` flag, all three file types are saved to the `debug_artifacts/` folder.
 
 **Response (success):**
 ```json
@@ -323,7 +334,7 @@ GET http://localhost:3000/health
 }
 ```
 
-## Calling from Google Apps Script via Sheet Job Queue
+## Setting Up Google Sheets with Service Account
 
 This service communicates with Google Apps Script via a Google Sheet job queue. Follow these steps to set up:
 
@@ -416,28 +427,7 @@ Before running the worker, verify:
 
 ### Step 5: Run the Worker
 
-First, install dependencies:
-
-```bash
-INSTALL.bat
-```
-
-Then run the worker with your Sheet ID or URL:
-
-**Using Sheet ID:**
-```bash
-.venv\Scripts\python worker.py 1H-a6BGoKKrwUi5stro7pusYa9SrqziTEAvOZFsR4y5g
-```
-
-**Using full URL:**
-```bash
-.venv\Scripts\python worker.py https://docs.google.com/spreadsheets/d/1H-a6BGoKKrwUi5stro7pusYa9SrqziTEAvOZFsR4y5g/edit
-```
-
-**Using debug mode (saves HTML to html_dumps/):**
-```bash
-.venv\Scripts\python worker.py YOUR_SHEET_ID --debug
-```
+Refer to [Mode 2: Worker Mode](#mode-2-worker-mode-sheet-polling) above for running instructions. The worker will:
 
 **Job Processing:**
 - The worker polls the Sheet every 5 seconds for rows with status "pending"

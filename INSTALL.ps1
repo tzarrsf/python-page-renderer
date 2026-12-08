@@ -84,9 +84,14 @@ try {
     Write-Host ""
     Info "Virtual environment created in: $VenvDir"
     Info "To use the venv, run:"
-    Write-Host "    .\$VenvDir\Scripts\python.exe main.py" -ForegroundColor Yellow
+    Write-Host "    .\.venv\Scripts\python.exe main.py" -ForegroundColor Yellow
     Write-Host "    or" -ForegroundColor Gray
-    Write-Host "    .\$VenvDir\Scripts\python.exe worker.py SHEET_ID" -ForegroundColor Yellow
+    Write-Host "    .\.venv\Scripts\python.exe worker.py SHEET_ID" -ForegroundColor Yellow
+    Write-Host ""
+    Info "For debug mode (saves artifacts to debug_artifacts/ folder):"
+    Write-Host "    .\.venv\Scripts\python.exe main.py --debug" -ForegroundColor Yellow
+    Write-Host "    or" -ForegroundColor Gray
+    Write-Host "    .\.venv\Scripts\python.exe worker.py SHEET_ID --debug" -ForegroundColor Yellow
     Write-Host ""
 }
 catch {

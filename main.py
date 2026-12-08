@@ -7,12 +7,43 @@ from flask import Flask, request, jsonify
 from playwright.sync_api import sync_playwright
 from urllib.parse import unquote
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import logging
+import sys
+import json
+import re
 
 app = Flask(__name__)
 logger = logging.getLogger(__name__)
 
 executor = ThreadPoolExecutor(max_workers=4)
+debug_mode = False
+
+def dump_html(url, html, page):
+    """Write rendered HTML, screenshot, and ARIA snapshot to debug_artifacts folder with sanitized URL as filename."""
+    dump_dir = Path("debug_artifacts")
+    dump_dir.mkdir(exist_ok=True)
+
+    # Sanitize URL for use as filename
+    sanitized = re.sub(r'[^\w\-._~]', '_', url)[:200]
+
+    # Save HTML
+    html_filepath = dump_dir / f"{sanitized}.html"
+    with open(html_filepath, 'w', encoding='utf-8') as f:
+        f.write(html)
+    logger.info(f"💾 HTML dump saved to {html_filepath}")
+
+    # Take and save screenshot
+    screenshot_filepath = dump_dir / f"{sanitized}.png"
+    page.screenshot(path=str(screenshot_filepath), full_page=True)
+    logger.info(f"📸 Screenshot saved to {screenshot_filepath}")
+
+    # Save ARIA snapshot
+    aria_snapshot = page.accessibility.snapshot()
+    aria_filepath = dump_dir / f"{sanitized}.json"
+    with open(aria_filepath, 'w', encoding='utf-8') as f:
+        json.dump(aria_snapshot, f, indent=2)
+    logger.info(f"♿ ARIA snapshot saved to {aria_filepath}")
 
 def fetch_rendered_html(url: str) -> dict:
     """
@@ -32,6 +63,10 @@ def fetch_rendered_html(url: str) -> dict:
             try:
                 page.goto(url, wait_until='networkidle')
                 html = page.content()
+
+                if debug_mode:
+                    dump_html(url, html, page)
+
                 browser.close()
                 return {'html': html, 'status': 200}
             except Exception as e:
@@ -83,6 +118,13 @@ def health():
 
 
 if __name__ == '__main__':
+    debug_mode = '--debug' in sys.argv
     logging.basicConfig(level=logging.INFO)
-    logger.info('Starting rendered page fetcher service on http://localhost:3000')
+
+    if debug_mode:
+        logger.info('Starting rendered page fetcher service on http://localhost:3000 (DEBUG MODE enabled)')
+        logger.info('Debug artifacts will be saved to debug_artifacts/ folder')
+    else:
+        logger.info('Starting rendered page fetcher service on http://localhost:3000')
+
     app.run(host='127.0.0.1', port=3000, debug=False, threaded=True)

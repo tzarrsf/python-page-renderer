@@ -121,7 +121,7 @@ def render_page(url, extract_type=None, debug=False):
         url: The URL to render
         extract_type: Optional extraction type. If None or empty, extracts title from Salesforce Help articles.
                      Can be a JavaScript regex like /<pattern>/flags or just the pattern.
-        debug: If True, dump rendered HTML to html_dumps folder
+        debug: If True, dump rendered HTML and screenshot to debug_artifacts folder
 
     Returns:
         Extracted content based on extract_type
@@ -134,10 +134,11 @@ def render_page(url, extract_type=None, debug=False):
             try:
                 page.goto(url, wait_until='networkidle', timeout=30000)
                 html = page.content()
-                browser.close()
 
                 if debug:
-                    dump_html(url, html)
+                    dump_html(url, html, page)
+
+                browser.close()
 
                 # Default: extract title for Salesforce Help articles
                 if not extract_type:
@@ -168,19 +169,32 @@ def find_header_column(headers, expected_header):
             return i
     return -1
 
-def dump_html(url, html):
-    """Write rendered HTML to html_dumps folder with sanitized URL as filename."""
+def dump_html(url, html, page):
+    """Write rendered HTML, screenshot, and ARIA snapshot to debug_artifacts folder with sanitized URL as filename."""
     import re
-    dump_dir = Path("html_dumps")
+    dump_dir = Path("debug_artifacts")
     dump_dir.mkdir(exist_ok=True)
 
     # Sanitize URL for use as filename
     sanitized = re.sub(r'[^\w\-._~]', '_', url)[:200]
-    filepath = dump_dir / f"{sanitized}.html"
 
-    with open(filepath, 'w', encoding='utf-8') as f:
+    # Save HTML
+    html_filepath = dump_dir / f"{sanitized}.html"
+    with open(html_filepath, 'w', encoding='utf-8') as f:
         f.write(html)
-    print(f"💾 HTML dump saved to {filepath}")
+    print(f"💾 HTML dump saved to {html_filepath}")
+
+    # Take and save screenshot
+    screenshot_filepath = dump_dir / f"{sanitized}.png"
+    page.screenshot(path=str(screenshot_filepath), full_page=True)
+    print(f"📸 Screenshot saved to {screenshot_filepath}")
+
+    # Save ARIA snapshot
+    aria_snapshot = page.accessibility.snapshot()
+    aria_filepath = dump_dir / f"{sanitized}.json"
+    with open(aria_filepath, 'w', encoding='utf-8') as f:
+        json.dump(aria_snapshot, f, indent=2)
+    print(f"♿ ARIA snapshot saved to {aria_filepath}")
 
 def main(sheet_id, debug=False):
     COLUMNS = [
@@ -311,7 +325,7 @@ if __name__ == "__main__":
         print("URL Example: https://docs.google.com/spreadsheets/d/1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p/edit")
         print("")
         print("Options:")
-        print("  --debug    Dump rendered HTML to html_dumps/ folder")
+        print("  --debug    Dump rendered HTML and screenshots to debug_artifacts/ folder")
         sys.exit(1)
 
     sheet_input = sys.argv[1]
